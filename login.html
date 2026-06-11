@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Iniciar Sesión - Sistema de Tutorías de Posgrado{% endblock %}
+
+{% block content %}
+<div class="container login-container mt-5">
+    <div class="row align-items-center justify-content-center w-100">
+        <!-- Título de la Aplicación -->
+        <div class="col-lg-7 mb-5 mb-lg-0">
+            <h1 class="app-title display-3">Sistema de Tutorías de Posgrado</h1>
+            <p class="lead text-muted mt-4 fs-4" style="border-left: 8px solid #e0e0e0; padding-left: 20px;">
+                Plataforma institucional para el seguimiento académico y fortalecimiento de la excelencia en la investigación.
+            </p>
+            <div class="mt-5">
+                <img src="https://www.ujat.mx/Contenido/Fotos/6863/Logo_UJAT_Verde.png" alt="UJAT Escudo" class="img-fluid" style="max-height: 120px; opacity: 0.8;">
+            </div>
+        </div>
+
+        <!-- Panel de Login -->
+        <div class="col-lg-5">
+            <div class="card login-card shadow-lg border-0">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <h2 class="h3 mb-3 fw-bold" style="color: var(--ujat-green);">Acceso al Sistema</h2>
+                        <div style="width: 50px; height: 3px; background-color: var(--ujat-gold); margin: 0 auto;"></div>
+                    </div>
+                    
+                    <form method="POST" action="{{ url_for('login') }}">
+                        <div class="mb-4">
+                            <label for="usuario" class="form-label fw-bold">ID de Usuario</label>
+                            <input type="text" class="form-control form-control-lg border-2" id="usuario" name="usuario" placeholder="Ej: admin01" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="contraseña" class="form-label fw-bold">Contraseña</label>
+                            <input type="password" class="form-control form-control-lg border-2" id="contraseña" name="contraseña" placeholder="••••••••" required>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-ujat btn-lg py-3 fw-bold shadow-sm">Iniciar Sesión</button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-4 text-center">
+                        <a href="#" class="text-decoration-none text-muted small">¿Problemas con su cuenta? Soporte Técnico</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

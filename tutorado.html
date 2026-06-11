@@ -1,0 +1,343 @@
+{% extends 'base.html' %}
+
+{% block title %}Mi Portal de Tutoría - Sistema de Tutorías{% endblock %}
+
+{% block content %}
+<style>
+    .sidebar {
+        background-color: var(--ujat-white);
+        border-right: 1px solid #dee2e6;
+        min-height: 70vh;
+        border-radius: 10px 0 0 10px;
+    }
+    .sidebar .nav-link {
+        color: var(--ujat-dark);
+        padding: 15px 20px;
+        border-bottom: 1px solid #f8f9fa;
+        transition: 0.3s;
+        cursor: pointer;
+    }
+    .sidebar .nav-link:hover {
+        background-color: #f8f9fa;
+        color: var(--ujat-green);
+    }
+    .sidebar .nav-link.active {
+        background-color: var(--ujat-green);
+        color: white;
+    }
+    .main-panel {
+        background-color: white;
+        min-height: 70vh;
+        border-radius: 0 10px 10px 0;
+        padding: 25px;
+    }
+    .info-card {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        background-color: #fcfcfc;
+    }
+    .profile-icon {
+        font-size: 60px;
+        color: var(--ujat-gold);
+    }
+</style>
+
+<div class="container shadow-lg rounded-4 overflow-hidden p-0">
+    <div class="row g-0">
+        <!-- Barra Lateral -->
+        <div class="col-md-3 sidebar shadow-sm">
+            <div class="p-4 text-center border-bottom">
+                <h5 class="fw-bold mb-0" style="color: var(--ujat-green);">Mi Portal</h5>
+            </div>
+            <nav class="nav flex-column">
+                <a class="nav-link active" id="btn-tutorias" onclick="mostrarSeccion('tutorias')"><i class="bi bi-journal-text me-2"></i> Tutorías</a>
+                <a class="nav-link" id="btn-sesiones" onclick="mostrarSeccion('sesiones')"><i class="bi bi-calendar-event me-2"></i> Mis Sesiones</a>
+                <a class="nav-link" id="btn-tutor" onclick="mostrarSeccion('tutorias')"><i class="bi bi-person-badge me-2"></i> Mi Tutor</a>
+                <a class="nav-link" id="btn-cambio" onclick="mostrarSeccion('cambio')"><i class="bi bi-person-exclamation me-2"></i> Solicitud de cambio</a>
+            </nav>
+        </div>
+
+        <!-- Contenido Principal -->
+        <div class="col-md-9 main-panel">
+            
+            <!-- SECCIÓN: TUTORÍAS / MI TUTOR -->
+            <div id="sec-tutorias">
+                <h4 class="fw-bold mb-4">Bienvenido, {{ session.get('user_name') }}</h4>
+                <div class="info-card shadow-sm">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-person-check-fill profile-icon me-3"></i>
+                        <div>
+                            <h5 class="mb-0 fw-bold">Mi Tutor Asignado</h5>
+                            <p class="text-muted mb-0">
+                                {% if tutoria %}
+                                    {{ tutoria.tutor.nombre }} {{ tutoria.tutor.apellidos }}
+                                {% else %}
+                                    Pendiente de asignación
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    <hr>
+                    <p>Aquí puedes consultar tus avances académicos y las recomendaciones de tu tutor.</p>
+                    <div class="alert alert-light border">
+                        <small><strong>Estatus:</strong> Activo en el programa de posgrado.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: SESIONES -->
+            <div id="sec-sesiones" style="display: none;">
+                <h4 class="fw-bold mb-4">Mis Sesiones de Tutoría</h4>
+                <div class="info-card shadow-sm">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Fecha y Hora</th>
+                                    <th>Ubicación</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cita in citas %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ cita.fecha_cita }}</strong><br>
+                                        <small class="text-muted">{{ cita.motivo_cita }}</small>
+                                    </td>
+                                    <td>{{ cita.ubicacion }}</td>
+                                    <td>
+                                        {% if cita.estado == 'Programada' %}
+                                            <span class="badge bg-info text-dark">Programada</span>
+                                            {% if not cita.confirmacion_tutorado %}
+                                                <div class="mt-2 btn-group">
+                                                    <form action="{{ url_for('confirmar_cita') }}" method="POST">
+                                                        <input type="hidden" name="cita_id" value="{{ cita.Id_cita }}">
+                                                        <input type="hidden" name="accion" value="confirmar">
+                                                        <button type="submit" class="btn btn-sm btn-success">Confirmar</button>
+                                                    </form>
+                                                    <button type="button" class="btn btn-sm btn-danger ms-1" data-bs-toggle="modal" data-bs-target="#modalRechazar{{ cita.Id_cita }}">Cancelar</button>
+                                                </div>
+
+                                                <!-- Modal Rechazar -->
+                                                <div class="modal fade" id="modalRechazar{{ cita.Id_cita }}" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog modal-dialog-centered">
+                                                        <div class="modal-content">
+                                                            <form action="{{ url_for('confirmar_cita') }}" method="POST">
+                                                                <div class="modal-header bg-danger text-white">
+                                                                    <h5 class="modal-title">Cancelar Cita</h5>
+                                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                                </div>
+                                                                <div class="modal-body">
+                                                                    <input type="hidden" name="cita_id" value="{{ cita.Id_cita }}">
+                                                                    <input type="hidden" name="accion" value="rechazar">
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label">Por favor, explique por qué no puede asistir:</label>
+                                                                        <textarea name="motivo_rechazo" class="form-control" required></textarea>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="modal-footer">
+                                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                                                                    <button type="submit" class="btn btn-danger">Confirmar Cancelación</button>
+                                                                </div>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                <span class="badge bg-success ms-1"><i class="bi bi-check-circle"></i> Confirmada</span>
+                                            {% endif %}
+                                        {% elif cita.estado == 'Confirmada' %}
+                                            <span class="badge bg-success">Confirmada</span>
+                                        {% elif cita.estado == 'Completada' %}
+                                            <span class="badge bg-primary">Completada</span>
+                                        {% elif cita.estado == 'Cancelada' %}
+                                            <span class="badge bg-danger">Cancelada</span>
+                                            {% if cita.motivo_rechazo %}
+                                                <br><small class="text-muted">Motivo: {{ cita.motivo_rechazo }}</small>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-secondary">No asistió</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">No tienes sesiones programadas.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-info mt-3">
+                        <small><i class="bi bi-info-circle me-2"></i>Recuerda asistir puntualmente a tus sesiones. El tutor es responsable de actualizar el estado de la cita.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: SOLICITUD DE CAMBIO -->
+            <div id="sec-cambio" style="display: none;">
+                <h4 class="fw-bold mb-4">Solicitud de Cambio de Tutor</h4>
+                
+                <div class="row">
+                    <div class="col-md-5">
+                        <div class="info-card h-100 shadow-sm">
+                            <h6 class="fw-bold text-ujat mb-3">Tutor Actual</h6>
+                            <div class="text-center py-3">
+                                <i class="bi bi-person-square fs-1 text-muted"></i>
+                                <h5 class="mt-2">
+                                    {% if tutoria %}
+                                        {{ tutoria.tutor.nombre }} {{ tutoria.tutor.apellidos }}
+                                    {% else %}
+                                        Sin Tutor
+                                    {% endif %}
+                                </h5>
+                                <span class="badge bg-light text-dark border">ID: {{ tutoria.clave_tutor if tutoria else '-' }}</span>
+                            </div>
+                            <div class="mt-3 small">
+                                <p class="mb-1"><strong>Carrera:</strong> Ingeniería en Sistemas</p>
+                                <p class="mb-0"><strong>Posgrado:</strong> Maestría en TI</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-7">
+                        <div class="card border-0 shadow-sm p-4 h-100">
+                            <h6 class="fw-bold mb-3">Cuestionario de Solicitud</h6>
+                            
+                            <form id="form-cambio" action="{{ url_for('solicitar_baja') }}" method="POST">
+                                <input type="hidden" name="tutorado_id" value="{{ session.get('user_id') }}">
+                                <div class="mb-3">
+                                    <label for="motivo_cambio" class="form-label">Motivo del cambio:</label>
+                                    <textarea class="form-control" id="motivo_cambio" name="motivo" rows="5" placeholder="Explique detalladamente los motivos por los cuales solicita un cambio de tutor..."></textarea>
+                                    <div id="error-motivo" class="text-danger small mt-1" style="display:none;">Este campo es obligatorio para procesar la solicitud.</div>
+                                </div>
+
+                                <div class="d-grid mt-auto">
+                                    <button type="button" class="btn btn-ujat fw-bold py-2" id="btn-enviar-sol" onclick="abrirConfirmacion()">Enviar Solicitud</button>
+                                </div>
+                                </form>
+                                </div>
+                                </div>
+                                </div>
+
+                                <!-- Historial de Solicitudes (Visible en ambas secciones o solo en cambio) -->
+                                <div class="row mt-4">
+                                <div class="col-12">
+                                <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-light">
+                                <h6 class="fw-bold mb-0">Mis Solicitudes de Cambio</h6>
+                                </div>
+                                <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Fecha</th>
+                                                <th>Motivo</th>
+                                                <th>Estatus</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for sol in solicitudes %}
+                                            <tr>
+                                                <td>{{ sol.fecha_solicitud.strftime('%d/%m/%Y') }}</td>
+                                                <td><small>{{ sol.motivo[:50] }}{% if sol.motivo|length > 50 %}...{% endif %}</small></td>
+                                                <td>
+                                                    {% if sol.estatus == 'Pendiente' %}
+                                                        <span class="badge bg-warning text-dark">Pendiente</span>
+                                                    {% elif sol.estatus == 'Aprobada' %}
+                                                        <span class="badge bg-success">Aprobada</span>
+                                                    {% else %}
+                                                        <span class="badge bg-danger">Rechazada</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% else %}
+                                            <tr>
+                                                <td colspan="3" class="text-center text-muted">No has realizado solicitudes de cambio.</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                </div>
+                                </div>
+                                </div>
+                                </div>
+                                </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Emergente de Confirmación -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-ujat text-white">
+                <h5 class="modal-title"><i class="bi bi-question-circle me-2"></i>Confirmación</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <h4 class="mb-3">¿Estás seguro?</h4>
+                <p class="text-muted">La solicitud de cambio será enviada al Administrador para su revisión.</p>
+            </div>
+            <div class="modal-footer justify-content-center border-0 pb-4">
+                <button type="button" class="btn btn-ujat px-4" onclick="confirmarEnvio()">Sí, enviar</button>
+                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
+
+    function mostrarSeccion(seccion) {
+        // Ocultar todas
+        document.getElementById('sec-tutorias').style.display = 'none';
+        document.getElementById('sec-sesiones').style.display = 'none';
+        document.getElementById('sec-cambio').style.display = 'none';
+        
+        // Quitar active de botones
+        document.getElementById('btn-tutorias').classList.remove('active');
+        document.getElementById('btn-sesiones').classList.remove('active');
+        document.getElementById('btn-tutor').classList.remove('active');
+        document.getElementById('btn-cambio').classList.remove('active');
+
+        // Mostrar seleccionada
+        if (seccion === 'tutorias') {
+            document.getElementById('sec-tutorias').style.display = 'block';
+            document.getElementById('btn-tutorias').classList.add('active');
+        } else if (seccion === 'sesiones') {
+            document.getElementById('sec-sesiones').style.display = 'block';
+            document.getElementById('btn-sesiones').classList.add('active');
+        } else if (seccion === 'cambio') {
+            document.getElementById('sec-cambio').style.display = 'block';
+            document.getElementById('btn-cambio').classList.add('active');
+        }
+    }
+
+    function abrirConfirmacion() {
+        const motivo = document.getElementById('motivo_cambio').value.trim();
+        const errorMsg = document.getElementById('error-motivo');
+        
+        if (motivo === "") {
+            errorMsg.style.display = 'block';
+            document.getElementById('motivo_cambio').classList.add('is-invalid');
+            return;
+        }
+        
+        errorMsg.style.display = 'none';
+        document.getElementById('motivo_cambio').classList.remove('is-invalid');
+        confirmModal.show();
+    }
+
+    function confirmarEnvio() {
+        confirmModal.hide();
+        document.getElementById('form-cambio').submit();
+    }
+</script>
+{% endblock %}

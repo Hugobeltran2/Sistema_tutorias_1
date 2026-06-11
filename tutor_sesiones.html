@@ -1,0 +1,362 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestionar Sesiones - Sistema de Tutorías{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Barra Lateral -->
+    <div class="col-md-3">
+        <div class="list-group shadow-sm">
+            <a href="{{ url_for('tutor_dashboard') }}" class="list-group-item list-group-item-action">
+                <i class="bi bi-house-door me-2"></i>Inicio
+            </a>
+            <a href="{{ url_for('gestionar_sesiones') }}" class="list-group-item list-group-item-action active bg-ujat border-ujat">
+                <i class="bi bi-calendar-event me-2"></i>Gestionar Sesiones
+            </a>
+        </div>
+        
+        <div class="card mt-4 shadow-sm">
+            <div class="card-header bg-light">
+                <h6 class="mb-0">Resumen de Citas</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        Total <span class="badge bg-primary rounded-pill">{{ resumen.total }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        Programadas <span class="badge bg-info rounded-pill">{{ resumen.programadas }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        Completadas <span class="badge bg-success rounded-pill">{{ resumen.completadas }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        Canceladas <span class="badge bg-danger rounded-pill">{{ resumen.canceladas }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between align-items-center">
+                        No asistió <span class="badge bg-secondary rounded-pill">{{ resumen.no_asistio }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="col-md-9">
+        <div class="card shadow border-0 mb-4">
+            <div class="card-header bg-ujat text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Próximas Sesiones Programadas</h4>
+                <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#modalAgendar">
+                    <i class="bi bi-plus-circle me-1"></i>Programar Nueva Sesión
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchProximas" class="form-control" placeholder="Buscar en próximas sesiones...">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="tableProximas">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tutorado</th>
+                                <th>Ubicación</th>
+                                <th>Motivo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set hay_proximas = false %}
+                            {% for cita in citas if cita.estado in ['Programada', 'Confirmada'] %}
+                            {% set hay_proximas = true %}
+                            <tr>
+                                <td>{{ cita.fecha_cita }}</td>
+                                <td>{{ cita.tutorado.nombre }} {{ cita.tutorado.apellidos }}</td>
+                                <td>{{ cita.ubicacion }}</td>
+                                <td><small>{{ cita.motivo_cita }}</small></td>
+                                <td>
+                                    {% if cita.estado == 'Programada' %}
+                                        <span class="badge bg-info text-dark">Programada</span>
+                                        {% if cita.confirmacion_tutorado %}
+                                            <span class="badge bg-success ms-1" title="Confirmada por el tutorado"><i class="bi bi-check-circle"></i></span>
+                                        {% endif %}
+                                    {% elif cita.estado == 'Confirmada' %}
+                                        <span class="badge bg-success">Confirmada</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEstado{{ cita.Id_cita }}">
+                                            Estado
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalReagendar{{ cita.Id_cita }}">
+                                            Reagendar
+                                        </button>
+                                    </div>
+
+                                    <!-- Modal Cambiar Estado -->
+                                    <div class="modal fade" id="modalEstado{{ cita.Id_cita }}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <form action="{{ url_for('actualizar_cita_estado') }}" method="POST">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Actualizar Estado de la Cita</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <input type="hidden" name="cita_id" value="{{ cita.Id_cita }}">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Nuevo Estado:</label>
+                                                            <select name="estado" class="form-select">
+                                                                <option value="Programada" {% if cita.estado == 'Programada' %}selected{% endif %}>Programada</option>
+                                                                <option value="Confirmada" {% if cita.estado == 'Confirmada' %}selected{% endif %}>Confirmada</option>
+                                                                <option value="Completada">Completada</option>
+                                                                <option value="Cancelada">Cancelada</option>
+                                                                <option value="No asistió">No asistió</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="alert alert-info py-2">
+                                                            <small><i class="bi bi-info-circle me-1"></i> Si marca la cita como <strong>Completada</strong>, podrá escribir el reporte en el historial.</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                                                        <button type="submit" class="btn btn-ujat">Actualizar</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Modal Reagendar -->
+                                    <div class="modal fade" id="modalReagendar{{ cita.Id_cita }}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <form action="{{ url_for('reagendar_cita') }}" method="POST">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Reagendar Cita</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <input type="hidden" name="cita_id" value="{{ cita.Id_cita }}">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Nueva Fecha y Hora:</label>
+                                                            <input type="datetime-local" name="fecha" class="form-control" required value="{{ cita.fecha_cita.replace(' ', 'T') if ' ' in cita.fecha_cita else cita.fecha_cita }}">
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Nueva Ubicación:</label>
+                                                            <input type="text" name="ubicacion" class="form-control" required value="{{ cita.ubicacion }}">
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                                                        <button type="submit" class="btn btn-ujat">Reagendar</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% if not hay_proximas %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">No hay sesiones programadas próximamente.</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTORIAL DE SESIONES -->
+        <div class="card shadow border-0">
+            <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-clock-history me-2"></i>Historial y Reportes</h4>
+                <div class="input-group input-group-sm w-50">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" id="searchHistorial" class="form-control" placeholder="Filtrar historial...">
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="accordionHistorial">
+                    {% set hay_historial = false %}
+                    {% for cita in citas if cita.estado in ['Completada', 'Cancelada', 'No asistió'] %}
+                    {% set hay_historial = true %}
+                    <div class="accordion-item historial-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ cita.Id_cita }}">
+                                <div class="d-flex w-100 justify-content-between align-items-center me-3">
+                                    <span class="searchable-text">
+                                        <strong>{{ cita.fecha_cita }}</strong> - {{ cita.tutorado.nombre }} {{ cita.tutorado.apellidos }}
+                                    </span>
+                                    <span class="badge {% if cita.estado == 'Completada' %}bg-success{% elif cita.estado == 'Cancelada' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                        {{ cita.estado }}
+                                    </span>
+                                </div>
+                            </button>
+                        </h2>
+                        <div id="collapse{{ cita.Id_cita }}" class="accordion-collapse collapse" data-bs-parent="#accordionHistorial">
+                            <div class="accordion-body">
+                                <div class="row">
+                                    <div class="col-md-6 border-end">
+                                        <p><strong>Ubicación:</strong> {{ cita.ubicacion }}</p>
+                                        <p><strong>Motivo inicial:</strong> {{ cita.motivo_cita }}</p>
+                                        {% if cita.estado == 'Cancelada' and cita.motivo_rechazo %}
+                                        <div class="alert alert-warning py-2">
+                                            <small><strong>Motivo de cancelación:</strong> {{ cita.motivo_rechazo }}</small>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>Reporte / Resumen de la Sesión:</h6>
+                                        {% if cita.estado == 'Completada' %}
+                                            {% if cita.resumen_sesion %}
+                                                <div class="p-3 bg-light border rounded mb-2 searchable-report" style="white-space: pre-wrap;">{{ cita.resumen_sesion }}</div>
+                                                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalResumen{{ cita.Id_cita }}">
+                                                    <i class="bi bi-pencil me-1"></i>Editar Reporte
+                                                </button>
+                                            {% else %}
+                                                <div class="alert alert-info py-2">
+                                                    <small>No se ha redactado un reporte aún.</small>
+                                                </div>
+                                                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalResumen{{ cita.Id_cita }}">
+                                                    <i class="bi bi-plus-circle me-1"></i>Redactar Reporte
+                                                </button>
+                                            {% endif %}
+                                        {% else %}
+                                            <p class="text-muted"><small>No disponible para citas no completadas.</small></p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Resumen (Reporte) -->
+                    <div class="modal fade" id="modalResumen{{ cita.Id_cita }}" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <form action="{{ url_for('guardar_resumen') }}" method="POST">
+                                    <div class="modal-header bg-success text-white">
+                                        <h5 class="modal-title">Redactar Reporte de Sesión</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="hidden" name="cita_id" value="{{ cita.Id_cita }}">
+                                        <div class="mb-2">
+                                            <p class="mb-1"><strong>Tutorado:</strong> {{ cita.tutorado.nombre }} {{ cita.tutorado.apellidos }}</p>
+                                            <p class="mb-1"><strong>Fecha:</strong> {{ cita.fecha_cita }}</p>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold">Detalles de lo tratado en la sesión:</label>
+                                            <textarea name="resumen_sesion" class="form-control" rows="8" placeholder="Escriba aquí los acuerdos, avances y observaciones de la tutoría..." required>{{ cita.resumen_sesion if cita.resumen_sesion else '' }}</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-success">Guardar Reporte</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not hay_historial %}
+                    <div class="text-center text-muted p-4">
+                        <i class="bi bi-clock-history fs-2 d-block mb-2"></i>
+                        No hay sesiones previas en el historial.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Agendar Nueva Sesión -->
+<div class="modal fade" id="modalAgendar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('agendar_sesion') }}" method="POST">
+                <div class="modal-header bg-ujat text-white">
+                    <h5 class="modal-title">Programar Nueva Sesión</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tutorado:</label>
+                        <select name="tutorado_id" class="form-select" required>
+                            <option value="" disabled selected>Seleccione un tutorado</option>
+                            {% for tutoria in tutorias %}
+                            <option value="{{ tutoria.tutorado.ID }}">{{ tutoria.tutorado.nombre }} {{ tutoria.tutorado.apellidos }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha y Hora:</label>
+                        <input type="datetime-local" name="fecha" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ubicación (Salón u Oficina):</label>
+                        <input type="text" name="ubicacion" class="form-control" placeholder="Ej. Cubículo 5, Edificio A" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Motivo de la Cita:</label>
+                        <textarea name="motivo" class="form-control" rows="3" placeholder="Breve descripción..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-ujat">Agendar Sesión</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Buscador para próximas sesiones
+        const searchProximas = document.getElementById('searchProximas');
+        if (searchProximas) {
+            searchProximas.addEventListener('keyup', function() {
+                let value = this.value.toLowerCase();
+                let rows = document.querySelectorAll('#tableProximas tbody tr');
+                rows.forEach(row => {
+                    if (row.cells.length > 1) { // Evitar fila de "no hay datos"
+                        let text = row.innerText.toLowerCase();
+                        row.style.display = text.includes(value) ? '' : 'none';
+                    }
+                });
+            });
+        }
+
+        // Buscador para historial (acordeón)
+        const searchHistorial = document.getElementById('searchHistorial');
+        if (searchHistorial) {
+            searchHistorial.addEventListener('keyup', function() {
+                let value = this.value.toLowerCase();
+                let items = document.querySelectorAll('.historial-item');
+                items.forEach(item => {
+                    let text = item.innerText.toLowerCase();
+                    item.style.display = text.includes(value) ? '' : 'none';
+                });
+            });
+        }
+    });
+</script>
+
+<style>
+    .bg-ujat { background-color: #1c8443 !important; }
+    .border-ujat { border-color: #1c8443 !important; }
+    .btn-ujat { background-color: #1c8443; color: white; }
+    .btn-ujat:hover { background-color: #41ad49; color: white; }
+    .accordion-button:not(.collapsed) { background-color: #e8f5e9; color: #1c8443; }
+</style>
+{% endblock %}

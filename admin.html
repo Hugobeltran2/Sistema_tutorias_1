@@ -1,0 +1,527 @@
+{% extends 'base.html' %}
+
+{% block title %}Panel de Administrador - Sistema de Tutorías{% endblock %}
+
+{% block content %}
+<div class="card shadow border-0">
+    <div class="card-header text-white py-3" style="background-color: var(--ujat-green); border-bottom: 4px solid var(--ujat-gold);">
+        <h3 class="mb-0">Panel de Control del Administrador</h3>
+    </div>
+    <div class="card-body p-4">
+        <div class="mb-4 d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-1">Bienvenido, {{ session.get('user_name') }}</h4>
+                <p class="text-muted mb-0">Gestión centralizada del sistema de tutorías.</p>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalRegistrarTutor">
+                    <i class="bi bi-person-plus-fill me-1"></i> Nuevo Tutor
+                </button>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalRegistrarTutorado">
+                    <i class="bi bi-mortarboard-fill me-1"></i> Nuevo Tutorado
+                </button>
+            </div>
+        </div>
+
+        <!-- Navegación por Tabs -->
+        <ul class="nav nav-pills mb-4 shadow-sm p-2 bg-light rounded" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tutores-tab" data-bs-toggle="pill" data-bs-target="#tutores" type="button" role="tab">
+                    <i class="bi bi-person-badge me-2"></i>Tutores
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tutorados-tab" data-bs-toggle="pill" data-bs-target="#tutorados" type="button" role="tab">
+                    <i class="bi bi-mortarboard me-2"></i>Tutorados
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="solicitudes-tab" data-bs-toggle="pill" data-bs-target="#solicitudes" type="button" role="tab">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Solicitudes 
+                    {% set pendientes = solicitudes|selectattr('estatus', 'equalto', 'Pendiente')|list|length %}
+                    {% if pendientes > 0 %}
+                    <span class="badge bg-danger ms-1">{{ pendientes }}</span>
+                    {% endif %}
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="reportes-tab" data-bs-toggle="pill" data-bs-target="#reportes" type="button" role="tab">
+                    <i class="bi bi-journal-text me-2"></i>Historial de Reportes
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="adminTabsContent">
+            <!-- TAB TUTORES -->
+            <div class="tab-pane fade show active" id="tutores" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <h5 class="mb-0">Listado de Tutores</h5>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                                    <input type="text" id="searchTutor" class="form-control bg-light border-start-0" placeholder="Buscar por nombre, ID o división...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                            <table class="table table-hover align-middle" id="tableTutores">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Nombre Completo</th>
+                                        <th>ID / Matrícula</th>
+                                        <th>División Académica</th>
+                                        <th>Citas</th>
+                                        <th class="text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for tutor in tutores %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="rounded-circle bg-ujat text-white d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                                    {{ tutor.nombre[0] }}{{ tutor.apellidos[0] }}
+                                                </div>
+                                                <div>
+                                                    <div class="fw-bold">{{ tutor.nombre }} {{ tutor.apellidos }}</div>
+                                                    <div class="small text-muted">{{ tutor.correo }}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><span class="badge bg-light text-dark border">{{ tutor.ID }}</span></td>
+                                        <td><small>{{ tutor.division.nombre if tutor.division else 'N/A' }}</small></td>
+                                        <td><span class="badge bg-info-subtle text-info">{{ tutor.citas_tutor|length }}</span></td>
+                                        <td class="text-center">
+                                            <form action="{{ url_for('eliminar_usuario', user_id=tutor.ID) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar a este tutor?')">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB TUTORADOS -->
+            <div class="tab-pane fade" id="tutorados" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <h5 class="mb-0">Listado de Tutorados</h5>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                                    <input type="text" id="searchTutorado" class="form-control bg-light border-start-0" placeholder="Buscar por nombre, ID, estatus o tutor...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                            <table class="table table-hover align-middle" id="tableTutorados">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Nombre Completo</th>
+                                        <th>ID / Matrícula</th>
+                                        <th>División</th>
+                                        <th>Estatus</th>
+                                        <th class="text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for tutorado in tutorados %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold">{{ tutorado.nombre }} {{ tutorado.apellidos }}</div>
+                                            <div class="small text-muted">{{ tutorado.correo }}</div>
+                                        </td>
+                                        <td><span class="badge bg-light text-dark border">{{ tutorado.ID }}</span></td>
+                                        <td><small>{{ tutorado.division.nombre if tutorado.division else 'N/A' }}</small></td>
+                                        <td>
+                                            {% if tutorado.ID in asignados_ids %}
+                                                <span class="badge bg-success-subtle text-success border border-success">Asignado</span>
+                                                <div class="small text-muted">Tutor: {{ mapa_tutorias[tutorado.ID] }}</div>
+                                            {% else %}
+                                                <span class="badge bg-warning-subtle text-warning border border-warning">Sin Tutor</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            {% set modal_id = "modalAsignar" ~ tutorado.ID|replace(".", "")|replace("-", "")|replace(" ", "") %}
+                                            <div class="btn-group">
+                                                <button type="button" class="btn btn-sm btn-ujat" data-bs-toggle="modal" data-bs-target="#{{ modal_id }}">
+                                                    Asignar
+                                                </button>
+                                                <form action="{{ url_for('eliminar_usuario', user_id=tutorado.ID) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar a este tutorado?')">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger ms-1">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+
+                                            <!-- Modal Asignar Tutor -->
+                                            <div class="modal fade" id="{{ modal_id }}" tabindex="-1">
+                                                <div class="modal-dialog modal-dialog-centered">
+                                                    <div class="modal-content">
+                                                        <form action="{{ url_for('asignar_tutor') }}" method="POST">
+                                                            <div class="modal-header bg-ujat text-white">
+                                                                <h5 class="modal-title">Asignar Tutor a Estudiante</h5>
+                                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                            </div>
+                                                            <div class="modal-body text-start">
+                                                                <input type="hidden" name="tutorado_id" value="{{ tutorado.ID }}">
+                                                                <p><strong>Estudiante:</strong> {{ tutorado.nombre }} {{ tutorado.apellidos }}</p>
+                                                                <p class="small text-muted">División: {{ tutorado.division.nombre if tutorado.division else 'N/A' }}</p>
+                                                                <div class="mb-3">
+                                                                    <label class="form-label fw-bold">Seleccionar Tutor disponible:</label>
+                                                                    <select class="form-select" name="tutor_id" required>
+                                                                        <option value="" selected disabled>Elija un tutor...</option>
+                                                                        {% for tutor in tutores %}
+                                                                            {% if tutor.clave_division == tutorado.clave_division %}
+                                                                            <option value="{{ tutor.ID }}">{{ tutor.nombre }} {{ tutor.apellidos }}</option>
+                                                                            {% endif %}
+                                                                        {% endfor %}
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                                                                <button type="submit" class="btn btn-ujat">Asignar</button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB SOLICITUDES -->
+            <div class="tab-pane fade" id="solicitudes" role="tabpanel">
+                <div class="card border-0 shadow-sm border-warning">
+                    <div class="card-header bg-warning-subtle py-3">
+                        <h5 class="mb-0">Solicitudes de Cambio de Tutor</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Solicitante</th>
+                                        <th>Tutor / Tutorado</th>
+                                        <th>Motivo</th>
+                                        <th>Estatus</th>
+                                        <th>Fecha</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for sol in solicitudes %}
+                                    <tr class="{% if sol.estatus == 'Pendiente' %}table-warning{% endif %}">
+                                        <td><span class="badge {% if sol.solicitante == 'Tutor' %}bg-info{% else %}bg-primary{% endif %}">{{ sol.solicitante }}</span></td>
+                                        <td>
+                                            <div class="small"><strong>Tutor:</strong> {{ sol.tutor.nombre }} {{ sol.tutor.apellidos }}</div>
+                                            <div class="small"><strong>Estudiante:</strong> {{ sol.tutorado.nombre }} {{ sol.tutorado.apellidos }}</div>
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-link text-ujat p-0" data-bs-toggle="popover" title="Motivo" data-bs-content="{{ sol.motivo }}">Ver motivo</button>
+                                        </td>
+                                        <td>
+                                            <span class="badge {% if sol.estatus == 'Aprobada' %}bg-success{% elif sol.estatus == 'Rechazada' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                                {{ sol.estatus }}
+                                            </span>
+                                        </td>
+                                        <td><small>{{ sol.fecha_solicitud.strftime('%d/%m/%y') }}</small></td>
+                                        <td>
+                                            {% if sol.estatus == 'Pendiente' %}
+                                            <div class="btn-group">
+                                                <a href="{{ url_for('autorizar_baja', solicitud_id=sol.id, accion='aprobar') }}" class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i></a>
+                                                <a href="{{ url_for('autorizar_baja', solicitud_id=sol.id, accion='rechazar') }}" class="btn btn-sm btn-danger ms-1"><i class="bi bi-x-lg"></i></a>
+                                            </div>
+                                            {% else %}
+                                            <i class="bi bi-check-circle-fill text-muted"></i>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB REPORTES -->
+            <div class="tab-pane fade" id="reportes" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <h5 class="mb-0">Historial General de Sesiones</h5>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-filter"></i></span>
+                                    <input type="text" id="searchReporte" class="form-control bg-light border-start-0" placeholder="Filtrar por tutor, tutorado o contenido del reporte...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
+                            <table class="table table-hover align-middle" id="tableReportes">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Tutor</th>
+                                        <th>Tutorado</th>
+                                        <th>Estado</th>
+                                        <th>Reporte</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for cita in todas_las_citas %}
+                                    <tr class="reporte-row">
+                                        <td><small>{{ cita.fecha_cita }}</small></td>
+                                        <td><strong>{{ cita.tutor.nombre }} {{ cita.tutor.apellidos }}</strong></td>
+                                        <td>{{ cita.tutorado.nombre }} {{ cita.tutorado.apellidos }}</td>
+                                        <td>
+                                            <span class="badge {% if cita.estado == 'Completada' %}bg-success{% elif cita.estado == 'Cancelada' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                                {{ cita.estado }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if cita.resumen_sesion %}
+                                                <button type="button" class="btn btn-sm btn-outline-ujat" data-bs-toggle="modal" data-bs-target="#modalReporteAdmin{{ cita.Id_cita }}">
+                                                    <i class="bi bi-eye"></i> Leer
+                                                </button>
+                                                <!-- Hidden text for search -->
+                                                <span class="d-none search-content">{{ cita.resumen_sesion }}</span>
+
+                                                <!-- Modal Reporte Admin -->
+                                                <div class="modal fade" id="modalReporteAdmin{{ cita.Id_cita }}" tabindex="-1">
+                                                    <div class="modal-dialog modal-lg">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header bg-ujat text-white">
+                                                                <h5 class="modal-title">Detalle de Sesión: {{ cita.fecha_cita }}</h5>
+                                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <div class="row">
+                                                                    <div class="col-6"><strong>Tutor:</strong> {{ cita.tutor.nombre }}</div>
+                                                                    <div class="col-6"><strong>Tutorado:</strong> {{ cita.tutorado.nombre }}</div>
+                                                                </div>
+                                                                <hr>
+                                                                <h6>Contenido del Reporte:</h6>
+                                                                <div class="p-3 bg-light border rounded" style="white-space: pre-wrap;">{{ cita.resumen_sesion }}</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                <small class="text-muted">-</small>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card text-center mb-3 shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <div class="mb-3 text-ujat">
+                            <i class="bi bi-people-fill fs-1"></i>
+                        </div>
+                        <h5 class="card-title fw-bold">Usuarios</h5>
+                        <p class="card-text text-muted">Gestionar todos los usuarios del sistema.</p>
+                        <a href="#" class="btn btn-ujat px-4">Ir a Usuarios</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center mb-3 shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h5 class="card-title fw-bold">Programas</h5>
+                        <p class="card-text text-muted">Configurar los programas de posgrado.</p>
+                        <a href="#" class="btn btn-ujat px-4">Ir a Programas</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center mb-3 shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h5 class="card-title fw-bold">Reportes</h5>
+                        <p class="card-text text-muted">Generar reportes estadísticos.</p>
+                        <a href="#" class="btn btn-ujat px-4">Ver Reportes</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Registrar Tutor -->
+<div class="modal fade" id="modalRegistrarTutor" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ url_for('registrar_usuario') }}" method="POST">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Registrar Nuevo Tutor</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="tipo" value="Tutor">
+                    <div class="mb-3">
+                        <label class="form-label">ID (Matrícula/RFC)</label>
+                        <input type="text" name="id" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre(s)</label>
+                        <input type="text" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Apellidos</label>
+                        <input type="text" name="apellidos" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Correo Electrónico</label>
+                        <input type="email" name="correo" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" name="contraseña" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">División</label>
+                        <select name="clave_division" class="form-select" required>
+                            <option value="" selected disabled>Seleccione una división...</option>
+                            {% for div in divisions %}
+                            <option value="{{ div.clave }}">{{ div.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success px-4">Registrar Tutor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Registrar Tutorado -->
+<div class="modal fade" id="modalRegistrarTutorado" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ url_for('registrar_usuario') }}" method="POST">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Registrar Nuevo Tutorado</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="tipo" value="Tutorado">
+                    <div class="mb-3">
+                        <label class="form-label">ID (Matrícula)</label>
+                        <input type="text" name="id" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre(s)</label>
+                        <input type="text" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Apellidos</label>
+                        <input type="text" name="apellidos" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Correo Electrónico</label>
+                        <input type="email" name="correo" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" name="contraseña" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">División</label>
+                        <select name="clave_division" class="form-select" required>
+                            <option value="" selected disabled>Seleccione una división...</option>
+                            {% for div in divisions %}
+                            <option value="{{ div.clave }}">{{ div.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success px-4">Registrar Tutorado</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // JavaScript simple para filtrado en tiempo real sin recargar la página
+    function setupSearch(inputId, tableId) {
+        let input = document.getElementById(inputId);
+        if (!input) return;
+        
+        input.addEventListener('keyup', function() {
+            let value = this.value.toLowerCase();
+            let rows = document.querySelectorAll(`#${tableId} tbody tr`);
+            
+            rows.forEach(row => {
+                let text = row.innerText.toLowerCase();
+                row.style.display = text.includes(value) ? '' : 'none';
+            });
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        setupSearch('searchTutor', 'tableTutores');
+        setupSearch('searchTutorado', 'tableTutorados');
+        setupSearch('searchReporte', 'tableReportes');
+        
+        // Mantener el tab activo después de recargar si es necesario
+        var hash = window.location.hash;
+        if (hash) {
+            var triggerEl = document.querySelector('button[data-bs-target="' + hash + '"]');
+            if (triggerEl) {
+                var tab = new bootstrap.Tab(triggerEl);
+                tab.show();
+            }
+        }
+
+        // Inicializar popovers
+        var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'))
+        var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+            return new bootstrap.Popover(popoverTriggerEl)
+        });
+    });
+</script>
+{% endblock %}

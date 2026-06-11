@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}Panel de Tutor - Sistema de Tutorías{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Barra Lateral -->
+    <div class="col-md-3">
+        <div class="list-group shadow-sm">
+            <a href="{{ url_for('tutor_dashboard') }}" class="list-group-item list-group-item-action active bg-ujat border-ujat">
+                <i class="bi bi-house-door me-2"></i>Inicio
+            </a>
+            <a href="{{ url_for('gestionar_sesiones') }}" class="list-group-item list-group-item-action">
+                <i class="bi bi-calendar-event me-2"></i>Gestionar Sesiones
+            </a>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="col-md-9">
+        <div class="card shadow border-info">
+            <div class="card-header bg-info text-white">
+                <h3 class="mb-0">Panel del Tutor</h3>
+            </div>
+            <div class="card-body">
+                <h4>Hola, Dr(a). {{ session.get('user_name') }}</h4>
+                <p>En este panel puede realizar el seguimiento de sus tutorados y registrar sesiones.</p>
+                <hr>
+                <div class="row mt-4">
+                    <!-- Columna Mis Tutorados -->
+                    <div class="col-md-7">
+                        <div class="card mb-3 shadow-sm">
+                            <div class="card-header bg-light">
+                                <h5 class="card-title mb-0">Mis Tutorados</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th>Nombre</th>
+                                                <th>ID</th>
+                                                <th>Acción</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for tutoria in tutorias %}
+                                            <tr>
+                                                <td>{{ tutoria.tutorado.nombre }} {{ tutoria.tutorado.apellidos }}</td>
+                                                <td><span class="badge bg-secondary">{{ tutoria.tutorado.ID }}</span></td>
+                                                <td>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalBaja{{ tutoria.tutorado.ID }}">
+                                                        Solicitar Baja
+                                                    </button>
+
+                                                    <!-- Modal de Solicitud de Baja (Cuerpo omitido por brevedad en el replace si es idéntico, pero lo mantendré completo) -->
+                                                    <div class="modal fade" id="modalBaja{{ tutoria.tutorado.ID }}" tabindex="-1" aria-labelledby="modalBajaLabel" aria-hidden="true">
+                                                        <div class="modal-dialog">
+                                                            <div class="modal-content">
+                                                                <form action="{{ url_for('solicitar_baja') }}" method="POST">
+                                                                    <div class="modal-header bg-danger text-white">
+                                                                        <h5 class="modal-title" id="modalBajaLabel">Solicitar Baja de Tutorado</h5>
+                                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                                    </div>
+                                                                    <div class="modal-body">
+                                                                        <p>Está solicitando dejar de ser el tutor de: <strong>{{ tutoria.tutorado.nombre }} {{ tutoria.tutorado.apellidos }}</strong>.</p>
+                                                                        <input type="hidden" name="tutorado_id" value="{{ tutoria.tutorado.ID }}">
+                                                                        <div class="mb-3">
+                                                                            <label for="motivo" class="form-label">Motivo de la solicitud:</label>
+                                                                            <textarea class="form-control" name="motivo" rows="3" required placeholder="Explique brevemente por qué solicita el cambio..."></textarea>
+                                                                        </div>
+                                                                        <div class="alert alert-warning">
+                                                                            <small><i class="bi bi-exclamation-triangle-fill me-2"></i>Esta solicitud deberá ser autorizada por el Administrador.</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="modal-footer">
+                                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                                        <button type="submit" class="btn btn-danger">Enviar Solicitud</button>
+                                                                    </div>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            {% else %}
+                                            <tr>
+                                                <td colspan="3" class="text-center text-muted">No tiene tutorados asignados.</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Historial de Solicitudes -->
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-light">
+                                <h5 class="card-title mb-0">Historial de Solicitudes de Baja</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Tutorado</th>
+                                                <th>Fecha</th>
+                                                <th>Estatus</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for sol in solicitudes %}
+                                            <tr>
+                                                <td><small>{{ sol.tutorado.nombre }} {{ sol.tutorado.apellidos }}</small></td>
+                                                <td><small>{{ sol.fecha_solicitud.strftime('%d/%m/%Y') }}</small></td>
+                                                <td>
+                                                    {% if sol.estatus == 'Pendiente' %}
+                                                        <span class="badge bg-warning text-dark">Pendiente</span>
+                                                    {% elif sol.estatus == 'Aprobada' %}
+                                                        <span class="badge bg-success">Aprobada</span>
+                                                    {% else %}
+                                                        <span class="badge bg-danger">Rechazada</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% else %}
+                                            <tr>
+                                                <td colspan="3" class="text-center text-muted"><small>No hay solicitudes previas.</small></td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna Sesiones -->
+                    <div class="col-md-5">
+                        <div class="card mb-3 shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title">Sesiones de Tutoría</h5>
+                                <p>Administre las citas programadas con sus tutorados.</p>
+                                <a href="{{ url_for('gestionar_sesiones') }}" class="btn btn-info text-white w-100">Ir a Gestionar Sesiones</a>
+                            </div>
+                        </div>
+                        
+                        <div class="card shadow-sm bg-light border-0">
+                            <div class="card-body">
+                                <h6><i class="bi bi-info-circle-fill text-info me-2"></i>Información</h6>
+                                <small class="text-muted">
+                                    Si desea solicitar el cambio de un tutorado, el Administrador recibirá su petición y se encargará de reasignar al estudiante si así lo considera pertinente.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-ujat { background-color: #1c8443 !important; }
+    .border-ujat { border-color: #1c8443 !important; }
+</style>
+{% endblock %}
